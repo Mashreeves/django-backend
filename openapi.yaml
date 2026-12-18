@@ -1,0 +1,6574 @@
+openapi: 3.0.3
+info:
+  title: Kisii University Library Management System API
+  version: 1.0.0
+  description: 'COMP 330 Semester Project — Django REST Framework implementation covering
+    all 9 backend functional architectures: API Gateway, Auth & RBAC, Core Library
+    Domain, Database Persistence, M-Pesa Payments, External & Mocked Integrations,
+    AI Features, Notifications, and Background Jobs & Observability.'
+paths:
+  /api/v1/:
+    get:
+      operationId: root_retrieve
+      description: API v1 discovery endpoint listing contract endpoints and documentation.
+      summary: API v1 root discovery
+      tags:
+      - Gateway & Observability
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/ai/categorize/:
+    post:
+      operationId: ai_categorize_create
+      summary: Auto-categorize book metadata with Dewey & tag suggestions
+      tags:
+      - AI Features
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutoCategorizeRequestRequest'
+            example:
+              title: Introduction to Deep Learning and Neural Networks
+              description: Machine learning algorithms, Python frameworks, and AI
+                engineering.
+              tags:
+              - machine-learning
+              - python
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/ai/chat/:
+    post:
+      operationId: ai_chat_create
+      summary: Chat with the Kisii University Library AI Assistant
+      tags:
+      - AI Features
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequestRequest'
+            example:
+              message: Recommend me a book on distributed databases
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/ai/chat/sessions/:
+    get:
+      operationId: ai_chat_sessions_list
+      summary: List user's AI chat sessions
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - AI Features
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedChatSessionList'
+          description: Successful response.
+  /api/v1/ai/chat/sessions/{id}/:
+    get:
+      operationId: ai_chat_sessions_retrieve
+      summary: Retrieve AI chat session history
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this chat session.
+        required: true
+      tags:
+      - AI Features
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+          description: Successful response.
+  /api/v1/ai/demand-forecast/:
+    get:
+      operationId: ai_demand_forecast_retrieve
+      summary: Forecast book demand and restock recommendations (Staff)
+      parameters:
+      - in: query
+        name: horizon_days
+        schema:
+          type: integer
+          default: 30
+        required: false
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 10
+        required: false
+      tags:
+      - AI Features
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/ai/recommendations/:
+    get:
+      operationId: ai_recommendations_retrieve
+      summary: Get personalized book recommendations
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 5
+        required: false
+      - in: query
+        name: member_id
+        schema:
+          type: string
+        description: Optional target member ID (Staff only)
+        required: false
+      tags:
+      - AI Features
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/ai/search/:
+    get:
+      operationId: ai_search_retrieve
+      summary: Natural language semantic catalog search (GET)
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 10
+        required: false
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Natural language search query
+        required: true
+      tags:
+      - AI Features
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+    post:
+      operationId: ai_search_create
+      summary: Natural language semantic catalog search (POST)
+      tags:
+      - AI Features
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmartSearchRequestRequest'
+            example:
+              query: available books on python web api published since 2020
+              limit: 5
+        required: true
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/auth/api-keys/:
+    get:
+      operationId: auth_api_keys_list
+      summary: List API keys
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - API Keys
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAPIKeyList'
+          description: Successful response.
+    post:
+      operationId: auth_api_keys_create
+      summary: Generate a new scoped API key (raw key shown once)
+      tags:
+      - API Keys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/APIKeyCreateRequest'
+            example:
+              name: Library Kiosk Scanner
+              scopes:
+              - catalog:read
+              - loans:write
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIKey'
+          description: Resource created successfully.
+  /api/v1/auth/api-keys/{id}/:
+    get:
+      operationId: auth_api_keys_retrieve
+      summary: Retrieve API key metadata
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this api key.
+        required: true
+      tags:
+      - API Keys
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIKey'
+          description: Successful response.
+    delete:
+      operationId: auth_api_keys_destroy
+      summary: Delete an API key
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this api key.
+        required: true
+      tags:
+      - API Keys
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/api-keys/{id}/revoke/:
+    post:
+      operationId: auth_api_keys_revoke_create
+      summary: Revoke an active API key
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this api key.
+        required: true
+      tags:
+      - API Keys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/APIKeyRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIKey'
+          description: Successful response.
+  /api/v1/auth/change-password/:
+    post:
+      operationId: auth_change_password_create
+      summary: Change current user's password
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+            example:
+              old_password: Admin@12345
+              new_password: NewAdmin@12345
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login_create
+      summary: Login with email/username and password to obtain JWT tokens
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: admin@kisiiuniversity.ac.ke
+              password: Admin@12345
+        required: true
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: Successful response.
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      summary: Logout and blacklist refresh token
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+            example:
+              refresh: paste_your_refresh_token_here
+        required: true
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      summary: Get current authenticated user profile
+      tags:
+      - Authentication
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: Successful response.
+    patch:
+      operationId: auth_me_partial_update
+      summary: Update current user profile
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+            example:
+              first_name: System
+              last_name: Administrator
+              phone_number: 0712345678
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: Successful response.
+  /api/v1/auth/oauth/clients/:
+    get:
+      operationId: auth_oauth_clients_list
+      summary: List OAuth2 clients
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - OAuth2 Clients
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOAuth2ClientList'
+          description: Successful response.
+    post:
+      operationId: auth_oauth_clients_create
+      summary: Register an OAuth2 client (client_secret shown once)
+      tags:
+      - OAuth2 Clients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuth2ClientCreateRequest'
+            example:
+              name: Library Frontend App
+              allowed_grants:
+              - client_credentials
+              - password
+              - refresh_token
+              scopes:
+              - read
+              - write
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuth2Client'
+          description: Resource created successfully.
+  /api/v1/auth/oauth/clients/{id}/:
+    get:
+      operationId: auth_oauth_clients_retrieve
+      summary: Retrieve OAuth2 client
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this o auth2 client.
+        required: true
+      tags:
+      - OAuth2 Clients
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuth2Client'
+          description: Successful response.
+    delete:
+      operationId: auth_oauth_clients_destroy
+      summary: Delete OAuth2 client
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this o auth2 client.
+        required: true
+      tags:
+      - OAuth2 Clients
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/oauth/token/:
+    post:
+      operationId: auth_oauth_token_create
+      description: RFC 6749 compatible OAuth 2.0 token endpoint supporting password,
+        client_credentials, and refresh_token.
+      summary: OAuth 2.0 token endpoint (password, client_credentials, refresh_token)
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuth2TokenRequestRequest'
+            example:
+              grant_type: password
+              username: admin@kisiiuniversity.ac.ke
+              password: Admin@12345
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OAuth2TokenRequestRequest'
+        required: true
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuth2TokenResponse'
+          description: Successful response.
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register_create
+      summary: Register a new library member account
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: student.demo@kisiiuniversity.ac.ke
+              username: student_demo
+              first_name: Jane
+              last_name: Wanjiku
+              reg_no: IN13/00555/24
+              phone_number: 0712345678
+              password: Student@12345
+              password_confirm: Student@12345
+        required: true
+      security: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+          description: Resource created successfully.
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      summary: Refresh JWT access token
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+            example:
+              refresh: paste_your_refresh_token_here
+        required: true
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: Successful response.
+  /api/v1/auth/users/:
+    get:
+      operationId: auth_users_list
+      summary: List all system users (Admin)
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        required: false
+      - in: query
+        name: is_verified
+        schema:
+          type: boolean
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - admin
+          - librarian
+          - member
+          - service
+        description: |-
+          * `admin` - Administrator
+          * `librarian` - Librarian
+          * `member` - Library Member
+          * `service` - Service Account
+        required: false
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - RBAC Users
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: Successful response.
+    post:
+      operationId: auth_users_create
+      summary: Create user with RBAC role (Admin)
+      tags:
+      - RBAC Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserWriteRequest'
+            example:
+              email: new.librarian@kisiiuniversity.ac.ke
+              username: new_librarian
+              first_name: Grace
+              last_name: Moraa
+              role: librarian
+              phone_number: 0712000999
+              password: Librarian@12345
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserWrite'
+          description: Resource created successfully.
+  /api/v1/auth/users/{id}/:
+    get:
+      operationId: auth_users_retrieve
+      summary: Retrieve user details (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user.
+        required: true
+      tags:
+      - RBAC Users
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: Successful response.
+    put:
+      operationId: auth_users_update
+      summary: Update user and role (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user.
+        required: true
+      tags:
+      - RBAC Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserWriteRequest'
+            example:
+              email: new.librarian@kisiiuniversity.ac.ke
+              username: new_librarian
+              first_name: Grace
+              last_name: Moraa
+              role: librarian
+              phone_number: 0712000999
+              password: Librarian@12345
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserWrite'
+          description: Successful response.
+    patch:
+      operationId: auth_users_partial_update
+      summary: Partially update user/role (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user.
+        required: true
+      tags:
+      - RBAC Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserWriteRequest'
+            example:
+              role: librarian
+              is_active: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserWrite'
+          description: Successful response.
+    delete:
+      operationId: auth_users_destroy
+      summary: Delete user (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user.
+        required: true
+      tags:
+      - RBAC Users
+      responses:
+        '204':
+          description: No response body
+  /api/v1/authors/:
+    get:
+      operationId: authors_list
+      summary: List authors
+      parameters:
+      - in: query
+        name: nationality
+        schema:
+          type: string
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - Catalog - Authors
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuthorList'
+          description: Successful response.
+    post:
+      operationId: authors_create
+      summary: Create author (Staff)
+      tags:
+      - Catalog - Authors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorRequest'
+            example:
+              first_name: Ian
+              last_name: Goodfellow
+              biography: Machine learning researcher and author of Deep Learning.
+              nationality: American
+              birth_year: 1985
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+          description: Resource created successfully.
+  /api/v1/authors/{id}/:
+    get:
+      operationId: authors_retrieve
+      summary: Retrieve author details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this author.
+        required: true
+      tags:
+      - Catalog - Authors
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+          description: Successful response.
+    put:
+      operationId: authors_update
+      summary: Update author (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this author.
+        required: true
+      tags:
+      - Catalog - Authors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorRequest'
+            example:
+              first_name: Ian
+              last_name: Goodfellow
+              biography: Machine learning researcher and author of Deep Learning.
+              nationality: American
+              birth_year: 1985
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+          description: Successful response.
+    patch:
+      operationId: authors_partial_update
+      summary: Partially update author (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this author.
+        required: true
+      tags:
+      - Catalog - Authors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAuthorRequest'
+            example:
+              nationality: American
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+          description: Successful response.
+    delete:
+      operationId: authors_destroy
+      summary: Delete author (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this author.
+        required: true
+      tags:
+      - Catalog - Authors
+      responses:
+        '204':
+          description: No response body
+  /api/v1/books/:
+    get:
+      operationId: books_list
+      summary: List and search books
+      parameters:
+      - in: query
+        name: author
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - in: query
+        name: available_only
+        schema:
+          type: boolean
+        required: false
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - in: query
+        name: category_slug
+        schema:
+          type: string
+        required: false
+      - in: query
+        name: isbn
+        schema:
+          type: string
+        required: false
+      - in: query
+        name: language
+        schema:
+          type: string
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - in: query
+        name: publication_year
+        schema:
+          type: integer
+        required: false
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - archived
+          - available
+          - checked_out
+          - maintenance
+          - reserved
+        description: |-
+          * `available` - Available
+          * `checked_out` - Checked Out
+          * `reserved` - Reserved
+          * `maintenance` - Maintenance
+          * `archived` - Archived
+        required: false
+      - in: query
+        name: year_max
+        schema:
+          type: integer
+        required: false
+      - in: query
+        name: year_min
+        schema:
+          type: integer
+        required: false
+      tags:
+      - Catalog - Books
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBookReadList'
+          description: Successful response.
+    post:
+      operationId: books_create
+      summary: Add book to catalog (Staff)
+      tags:
+      - Catalog - Books
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookWriteRequest'
+            example:
+              isbn: '9780262035613'
+              title: Deep Learning
+              subtitle: Adaptive Computation and Machine Learning
+              description: Comprehensive textbook on deep neural networks and representation
+                learning.
+              publisher: MIT Press
+              publication_year: 2016
+              edition: 1st
+              language: English
+              page_count: 800
+              total_copies: 3
+              available_copies: 3
+              shelf_location: CS-AI01
+              status: available
+              tags:
+              - ai
+              - deep-learning
+              - computer-science
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookWrite'
+          description: Resource created successfully.
+  /api/v1/books/{id}/:
+    get:
+      operationId: books_retrieve
+      summary: Retrieve book details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this book.
+        required: true
+      tags:
+      - Catalog - Books
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookRead'
+          description: Successful response.
+    put:
+      operationId: books_update
+      summary: Update book (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this book.
+        required: true
+      tags:
+      - Catalog - Books
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookWriteRequest'
+            example:
+              isbn: '9780262035613'
+              title: Deep Learning
+              subtitle: Adaptive Computation and Machine Learning
+              description: Comprehensive textbook on deep neural networks and representation
+                learning.
+              publisher: MIT Press
+              publication_year: 2016
+              edition: 1st
+              language: English
+              page_count: 800
+              total_copies: 3
+              available_copies: 3
+              shelf_location: CS-AI01
+              status: available
+              tags:
+              - ai
+              - deep-learning
+              - computer-science
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookWrite'
+          description: Successful response.
+    patch:
+      operationId: books_partial_update
+      summary: Partially update book (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this book.
+        required: true
+      tags:
+      - Catalog - Books
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBookWriteRequest'
+            example:
+              shelf_location: CS-AI02
+              tags:
+              - ai
+              - machine-learning
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookWrite'
+          description: Successful response.
+    delete:
+      operationId: books_destroy
+      summary: Delete book (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this book.
+        required: true
+      tags:
+      - Catalog - Books
+      responses:
+        '204':
+          description: No response body
+  /api/v1/books/{id}/adjust-copies/:
+    post:
+      operationId: books_adjust_copies_create
+      summary: Atomically adjust book copy inventory (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this book.
+        required: true
+      tags:
+      - Catalog - Books
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustCopiesRequest'
+            example:
+              delta: 2
+              reason: New semester restock
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookRead'
+          description: Successful response.
+  /api/v1/books/{id}/availability/:
+    get:
+      operationId: books_availability_retrieve
+      summary: Check real-time book availability
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this book.
+        required: true
+      tags:
+      - Catalog - Books
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookRead'
+          description: Successful response.
+  /api/v1/categories/:
+    get:
+      operationId: categories_list
+      summary: List book categories
+      parameters:
+      - in: query
+        name: dewey_code
+        schema:
+          type: string
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - in: query
+        name: parent
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - Catalog - Categories
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: Successful response.
+    post:
+      operationId: categories_create
+      summary: Create category (Staff)
+      tags:
+      - Catalog - Categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+            example:
+              name: Artificial Intelligence
+              description: Machine learning, neural networks, and NLP textbooks.
+              dewey_code: '006.3'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: Resource created successfully.
+  /api/v1/categories/{id}/:
+    get:
+      operationId: categories_retrieve
+      summary: Retrieve category details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - Catalog - Categories
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: Successful response.
+    put:
+      operationId: categories_update
+      summary: Update category (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - Catalog - Categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+            example:
+              name: Artificial Intelligence
+              description: Machine learning, neural networks, and NLP textbooks.
+              dewey_code: '006.3'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: Successful response.
+    patch:
+      operationId: categories_partial_update
+      summary: Partially update category (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - Catalog - Categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryRequest'
+            example:
+              description: Updated subject classification description.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: Successful response.
+    delete:
+      operationId: categories_destroy
+      summary: Delete category (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - Catalog - Categories
+      responses:
+        '204':
+          description: No response body
+  /api/v1/external/isbn/{isbn}/:
+    get:
+      operationId: external_isbn_retrieve
+      summary: Lookup book metadata by ISBN (OpenLibrary / Google Books / Cache /
+        Mock)
+      parameters:
+      - in: path
+        name: isbn
+        schema:
+          type: string
+        description: ISBN-10 or ISBN-13 (e.g. 9780132350884)
+        required: true
+        example: '9780132350884'
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+        description: Bypass local ISBN cache and re-query provider.
+        required: false
+      tags:
+      - External Integrations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ISBNLookupResponse'
+          description: Successful response.
+  /api/v1/external/isbn/{isbn}/import/:
+    post:
+      operationId: external_isbn_import_create
+      summary: Import a book into the catalog directly via ISBN metadata lookup (Staff)
+      parameters:
+      - in: path
+        name: isbn
+        schema:
+          type: string
+        required: true
+      tags:
+      - External Integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ISBNImportRequestRequest'
+            example:
+              total_copies: 3
+              shelf_location: CS-B04
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookRead'
+          description: Resource created successfully.
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookRead'
+          description: Successful response.
+  /api/v1/external/mock-students/:
+    get:
+      operationId: external_mock_students_list
+      summary: List configurable mock student records (Staff)
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+        required: false
+      - in: query
+        name: enrollment_status
+        schema:
+          type: string
+          enum:
+          - active
+          - deferred
+          - graduated
+          - suspended
+        description: |-
+          * `active` - Active
+          * `graduated` - Graduated
+          * `suspended` - Suspended
+          * `deferred` - Deferred
+        required: false
+      - in: query
+        name: faculty
+        schema:
+          type: string
+        required: false
+      - in: query
+        name: is_eligible
+        schema:
+          type: boolean
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - External Integrations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMockStudentRecordList'
+          description: Successful response.
+    post:
+      operationId: external_mock_students_create
+      summary: Create mock student record (Staff)
+      tags:
+      - External Integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MockStudentRecordRequest'
+            example:
+              reg_no: IN13/00888/24
+              full_name: Sample Verified Student
+              email: sample.student@kisiiuniversity.ac.ke
+              phone_number: '0712345000'
+              faculty: School of Information Science and Technology
+              department: Computing Sciences
+              program: BSc. Computer Science
+              year_of_study: 3
+              enrollment_status: active
+              is_eligible: true
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockStudentRecord'
+          description: Resource created successfully.
+  /api/v1/external/mock-students/{id}/:
+    get:
+      operationId: external_mock_students_retrieve
+      summary: Retrieve mock student record (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this mock student record.
+        required: true
+      tags:
+      - External Integrations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockStudentRecord'
+          description: Successful response.
+    put:
+      operationId: external_mock_students_update
+      summary: Update mock student record (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this mock student record.
+        required: true
+      tags:
+      - External Integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MockStudentRecordRequest'
+            example:
+              reg_no: IN13/00888/24
+              full_name: Sample Verified Student
+              email: sample.student@kisiiuniversity.ac.ke
+              phone_number: '0712345000'
+              faculty: School of Information Science and Technology
+              department: Computing Sciences
+              program: BSc. Computer Science
+              year_of_study: 3
+              enrollment_status: active
+              is_eligible: true
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockStudentRecord'
+          description: Successful response.
+    patch:
+      operationId: external_mock_students_partial_update
+      summary: Partially update mock student record (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this mock student record.
+        required: true
+      tags:
+      - External Integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMockStudentRecordRequest'
+            example:
+              enrollment_status: active
+              is_eligible: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockStudentRecord'
+          description: Successful response.
+    delete:
+      operationId: external_mock_students_destroy
+      summary: Delete mock student record (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this mock student record.
+        required: true
+      tags:
+      - External Integrations
+      responses:
+        '204':
+          description: No response body
+  /api/v1/external/students/{reg_no}/verify/:
+    get:
+      operationId: external_students_verify_retrieve
+      description: Verifies student enrollment status by registration number (supports
+        slashes e.g. IN13/00226/24).
+      summary: Verify student registration number against student registry
+      parameters:
+      - in: path
+        name: reg_no
+        schema:
+          type: string
+        description: Kisii University registration number (e.g. IN13/00226/24 or IN13-00226-24)
+        required: true
+        example: IN13/00226/24
+      - in: query
+        name: sync_member
+        schema:
+          type: boolean
+        description: If true, updates matching Member.verified_with_registry when
+          verified.
+        required: false
+      tags:
+      - External Integrations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentVerificationResponse'
+          description: Successful response.
+  /api/v1/fines/:
+    get:
+      operationId: fines_list
+      summary: List fines
+      parameters:
+      - in: query
+        name: loan
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - in: query
+        name: member
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - in: query
+        name: reason
+        schema:
+          type: string
+          enum:
+          - damaged
+          - lost
+          - other
+          - overdue
+        description: |-
+          * `overdue` - Overdue Return
+          * `damaged` - Damaged Book
+          * `lost` - Lost Book
+          * `other` - Other
+        required: false
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - paid
+          - partially_paid
+          - unpaid
+          - waived
+        description: |-
+          * `unpaid` - Unpaid
+          * `partially_paid` - Partially Paid
+          * `paid` - Paid
+          * `waived` - Waived
+        required: false
+      tags:
+      - Circulation - Fines
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFineList'
+          description: Successful response.
+    post:
+      operationId: fines_create
+      summary: Assess a manual fine (Staff)
+      tags:
+      - Circulation - Fines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FineRequest'
+            example:
+              member: 00000000-0000-0000-0000-000000000000
+              amount: '100.00'
+              currency: KES
+              reason: overdue
+              notes: 5 days overdue at KES 20/day
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fine'
+          description: Resource created successfully.
+  /api/v1/fines/{id}/:
+    get:
+      operationId: fines_retrieve
+      summary: Retrieve fine details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this fine.
+        required: true
+      tags:
+      - Circulation - Fines
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fine'
+          description: Successful response.
+  /api/v1/fines/{id}/pay/:
+    post:
+      operationId: fines_pay_create
+      summary: Record direct payment against a fine (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this fine.
+        required: true
+      tags:
+      - Circulation - Fines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinePayRequest'
+            example:
+              amount: '100.00'
+              reference: CASH-REC-001
+              notes: Paid at library circulation desk
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fine'
+          description: Successful response.
+  /api/v1/fines/{id}/waive/:
+    post:
+      operationId: fines_waive_create
+      summary: Waive a fine (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this fine.
+        required: true
+      tags:
+      - Circulation - Fines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FineWaiveRequest'
+            example:
+              reason: Medical excuse approved by chief librarian
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fine'
+          description: Successful response.
+  /api/v1/fines/summary/:
+    get:
+      operationId: fines_summary_retrieve
+      summary: Summary totals of fines
+      tags:
+      - Circulation - Fines
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fine'
+          description: Successful response.
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      description: Liveness and database readiness endpoint.
+      summary: Service health check
+      tags:
+      - Gateway & Observability
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          description: Successful response.
+  /api/v1/loans/:
+    get:
+      operationId: loans_list
+      summary: List loans
+      parameters:
+      - in: query
+        name: book
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - in: query
+        name: member
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - lost
+          - overdue
+          - returned
+        description: |-
+          * `active` - Active
+          * `returned` - Returned
+          * `overdue` - Overdue
+          * `lost` - Lost
+        required: false
+      tags:
+      - Circulation - Loans
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLoanList'
+          description: Successful response.
+    post:
+      operationId: loans_create
+      summary: Borrow a book (checkout)
+      tags:
+      - Circulation - Loans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanBorrowRequest'
+            example:
+              book_id: 00000000-0000-0000-0000-000000000000
+              member_id: 00000000-0000-0000-0000-000000000000
+              loan_days: 14
+              notes: Standard semester loan
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: Resource created successfully.
+  /api/v1/loans/{id}/:
+    get:
+      operationId: loans_retrieve
+      summary: Retrieve loan details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this loan.
+        required: true
+      tags:
+      - Circulation - Loans
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: Successful response.
+  /api/v1/loans/{id}/renew/:
+    post:
+      operationId: loans_renew_create
+      summary: Renew an active loan
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this loan.
+        required: true
+      tags:
+      - Circulation - Loans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanRenewRequest'
+            example:
+              extra_days: 7
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: Successful response.
+  /api/v1/loans/{id}/return/:
+    post:
+      operationId: loans_return_create
+      summary: Return a borrowed book
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this loan.
+        required: true
+      tags:
+      - Circulation - Loans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanReturnRequest'
+            example:
+              condition: good
+              damage_fee: '0.00'
+              notes: Returned in good condition
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: Successful response.
+  /api/v1/loans/overdue/:
+    get:
+      operationId: loans_overdue_retrieve
+      summary: List overdue loans
+      tags:
+      - Circulation - Loans
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: Successful response.
+  /api/v1/members/:
+    get:
+      operationId: members_list
+      summary: List library members
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+        required: false
+      - in: query
+        name: faculty
+        schema:
+          type: string
+        required: false
+      - in: query
+        name: member_type
+        schema:
+          type: string
+          enum:
+          - faculty
+          - public
+          - staff
+          - student
+        description: |-
+          * `student` - Student
+          * `faculty` - Faculty
+          * `staff` - University Staff
+          * `public` - External / Public
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - expired
+          - graduated
+          - suspended
+        description: |-
+          * `active` - Active
+          * `suspended` - Suspended
+          * `expired` - Expired
+          * `graduated` - Graduated
+        required: false
+      - in: query
+        name: verified_with_registry
+        schema:
+          type: boolean
+        required: false
+      tags:
+      - Members
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMemberList'
+          description: Successful response.
+    post:
+      operationId: members_create
+      summary: Register a library member
+      tags:
+      - Members
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberCreateRequest'
+            example:
+              email: member.test@kisiiuniversity.ac.ke
+              password: Student@12345
+              first_name: Daniel
+              last_name: Munywoki
+              reg_no: IN13/00024/24
+              member_type: student
+              faculty: School of Information Science and Technology
+              department: Computing Sciences
+              phone_number: 0712345679
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Resource created successfully.
+  /api/v1/members/{id}/:
+    get:
+      operationId: members_retrieve
+      summary: Retrieve member profile
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this member.
+        required: true
+      tags:
+      - Members
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Successful response.
+    put:
+      operationId: members_update
+      summary: Update member profile
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this member.
+        required: true
+      tags:
+      - Members
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+            example:
+              member_type: student
+              faculty: School of Information Science and Technology
+              department: Computing Sciences
+              phone_number: 0712345678
+              address: Kisii University Main Campus
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Successful response.
+    patch:
+      operationId: members_partial_update
+      summary: Partially update member profile
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this member.
+        required: true
+      tags:
+      - Members
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberRequest'
+            example:
+              phone_number: 0712345678
+              address: Kisii University Main Campus
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Successful response.
+    delete:
+      operationId: members_destroy
+      summary: Delete member profile (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this member.
+        required: true
+      tags:
+      - Members
+      responses:
+        '204':
+          description: No response body
+  /api/v1/members/{id}/activate/:
+    post:
+      operationId: members_activate_create
+      summary: Activate or renew a library member (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this member.
+        required: true
+      tags:
+      - Members
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberActivateRequest'
+            example:
+              extend_days: 365
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Successful response.
+  /api/v1/members/{id}/eligibility/:
+    get:
+      operationId: members_eligibility_retrieve
+      summary: Check member borrowing eligibility
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this member.
+        required: true
+      tags:
+      - Members
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Successful response.
+  /api/v1/members/{id}/suspend/:
+    post:
+      operationId: members_suspend_create
+      summary: Suspend a library member (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this member.
+        required: true
+      tags:
+      - Members
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberSuspendRequest'
+            example:
+              reason: Overdue unreturned reference book
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Successful response.
+  /api/v1/members/me/:
+    get:
+      operationId: members_me_retrieve
+      summary: Get authenticated user's member profile
+      tags:
+      - Members
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: Successful response.
+  /api/v1/notifications/:
+    get:
+      operationId: notifications_list
+      summary: List notification logs
+      parameters:
+      - in: query
+        name: channel
+        schema:
+          type: string
+          enum:
+          - email
+          - in_app
+          - sms
+        description: |-
+          * `email` - Email
+          * `sms` - SMS
+          * `in_app` - In-App
+        required: false
+      - in: query
+        name: notification_type
+        schema:
+          type: string
+          enum:
+          - due_reminder
+          - general
+          - overdue_alert
+          - payment_receipt
+          - pickup_notice
+          - welcome
+        description: |-
+          * `due_reminder` - Due Date Reminder
+          * `overdue_alert` - Overdue Alert
+          * `pickup_notice` - Reservation Pickup Notice
+          * `payment_receipt` - Payment Receipt
+          * `welcome` - Welcome
+          * `general` - General
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - in: query
+        name: recipient_member
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - failed
+          - pending
+          - read
+          - sent
+        description: |-
+          * `pending` - Pending
+          * `sent` - Sent
+          * `failed` - Failed
+          * `read` - Read
+        required: false
+      tags:
+      - Notifications
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: Successful response.
+  /api/v1/notifications/{id}/:
+    get:
+      operationId: notifications_retrieve
+      summary: Retrieve notification delivery log
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this notification.
+        required: true
+      tags:
+      - Notifications
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: Successful response.
+  /api/v1/notifications/{id}/mark-read/:
+    post:
+      operationId: notifications_mark_read_create
+      summary: Mark notification as read
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this notification.
+        required: true
+      tags:
+      - Notifications
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: Successful response.
+  /api/v1/notifications/{id}/retry/:
+    post:
+      operationId: notifications_retry_create
+      summary: Retry a failed notification (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this notification.
+        required: true
+      tags:
+      - Notifications
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: Successful response.
+  /api/v1/notifications/send/:
+    post:
+      operationId: notifications_send_create
+      summary: Send an Email, SMS, or In-App notification (Staff)
+      tags:
+      - Notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendNotificationRequest'
+            example:
+              channel: email
+              notification_type: due_reminder
+              recipient_address: brian.atambo@kisiiuniversity.ac.ke
+              subject: Library Book Due Reminder
+              message: Your borrowed book is due in 2 days. Please return or renew
+                on time.
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: Resource created successfully.
+  /api/v1/notifications/stats/:
+    get:
+      operationId: notifications_stats_retrieve
+      summary: Notification delivery statistics
+      tags:
+      - Notifications
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: Successful response.
+  /api/v1/ops/jobs/logs/:
+    get:
+      operationId: ops_jobs_logs_list
+      summary: List background job execution logs (Staff)
+      parameters:
+      - in: query
+        name: job_name
+        schema:
+          type: string
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - completed
+          - failed
+          - running
+        description: |-
+          * `running` - Running
+          * `completed` - Completed
+          * `failed` - Failed
+        required: false
+      - in: query
+        name: trigger_source
+        schema:
+          type: string
+          enum:
+          - celery_beat
+          - cli
+          - cron
+          - manual_api
+        description: |-
+          * `celery_beat` - Celery Beat
+          * `cron` - System Cron
+          * `manual_api` - Manual API
+          * `cli` - Management Command
+        required: false
+      tags:
+      - Gateway & Observability
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedJobExecutionLogList'
+          description: Successful response.
+  /api/v1/ops/jobs/logs/{id}/:
+    get:
+      operationId: ops_jobs_logs_retrieve
+      summary: Retrieve job execution log (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this job execution log.
+        required: true
+      tags:
+      - Gateway & Observability
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobExecutionLog'
+          description: Successful response.
+  /api/v1/ops/jobs/trigger/:
+    post:
+      operationId: ops_jobs_trigger_create
+      summary: Manually trigger a scheduled background job (Admin)
+      tags:
+      - Gateway & Observability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriggerJobRequest'
+            example:
+              job: all
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/ops/metrics/:
+    get:
+      operationId: ops_metrics_retrieve
+      summary: Live operational metrics across all library domains (Staff)
+      tags:
+      - Gateway & Observability
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/payments/mpesa/callback/:
+    post:
+      operationId: payments_mpesa_callback_create
+      description: Receives asynchronous Safaricom Daraja STK Push callbacks and reconciles
+        Fines.
+      summary: Safaricom M-Pesa STK Push callback webhook
+      tags:
+      - Payments - M-Pesa
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MpesaCallbackWebhookRequest'
+            example:
+              Body:
+                stkCallback:
+                  MerchantRequestID: MRQ-EXAMPLE123
+                  CheckoutRequestID: ws_CO_EXAMPLE123
+                  ResultCode: 0
+                  ResultDesc: The service request is processed successfully.
+                  CallbackMetadata:
+                    Item:
+                    - Name: Amount
+                      Value: 100.0
+                    - Name: MpesaReceiptNumber
+                      Value: SLK90MPESA1
+                    - Name: PhoneNumber
+                      Value: 254712345678
+        required: true
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Successful response.
+  /api/v1/payments/mpesa/stk-push/:
+    post:
+      operationId: payments_mpesa_stk_push_create
+      summary: Initiate M-Pesa Daraja STK Push for a library fine
+      tags:
+      - Payments - M-Pesa
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/STKPushInitiateRequest'
+            example:
+              fine_id: 00000000-0000-0000-0000-000000000000
+              phone_number: 0712345678
+              amount: '100.00'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MpesaTransaction'
+          description: Resource created successfully.
+  /api/v1/payments/mpesa/transactions/:
+    get:
+      operationId: payments_mpesa_transactions_list
+      summary: List M-Pesa transactions
+      parameters:
+      - in: query
+        name: fine
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - in: query
+        name: member
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - in: query
+        name: reconciled
+        schema:
+          type: boolean
+        required: false
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - completed
+          - failed
+          - initiated
+          - pending
+        description: |-
+          * `initiated` - Initiated
+          * `pending` - Pending Callback
+          * `completed` - Completed
+          * `failed` - Failed
+          * `cancelled` - Cancelled
+        required: false
+      tags:
+      - Payments - M-Pesa
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMpesaTransactionList'
+          description: Successful response.
+  /api/v1/payments/mpesa/transactions/{id}/:
+    get:
+      operationId: payments_mpesa_transactions_retrieve
+      summary: Retrieve M-Pesa transaction details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this mpesa transaction.
+        required: true
+      tags:
+      - Payments - M-Pesa
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MpesaTransaction'
+          description: Successful response.
+  /api/v1/payments/mpesa/transactions/{id}/query/:
+    post:
+      operationId: payments_mpesa_transactions_query_create
+      summary: Query STK Push transaction status from Daraja
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this mpesa transaction.
+        required: true
+      tags:
+      - Payments - M-Pesa
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MpesaTransaction'
+          description: Successful response.
+  /api/v1/reservations/:
+    get:
+      operationId: reservations_list
+      summary: List book reservations
+      parameters:
+      - in: query
+        name: book
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - in: query
+        name: member
+        schema:
+          type: string
+          format: uuid
+        required: false
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+        example: 1
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+        example: 20
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - expired
+          - fulfilled
+          - pending
+          - ready
+        description: |-
+          * `pending` - Pending in Queue
+          * `ready` - Ready for Pickup
+          * `fulfilled` - Fulfilled
+          * `cancelled` - Cancelled
+          * `expired` - Expired
+        required: false
+      tags:
+      - Circulation - Reservations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReservationList'
+          description: Successful response.
+    post:
+      operationId: reservations_create
+      summary: Reserve a book or join waitlist queue
+      tags:
+      - Circulation - Reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationCreateRequest'
+            example:
+              book_id: 00000000-0000-0000-0000-000000000000
+              member_id: 00000000-0000-0000-0000-000000000000
+              notes: Hold for exam prep
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: Resource created successfully.
+  /api/v1/reservations/{id}/:
+    get:
+      operationId: reservations_retrieve
+      summary: Retrieve reservation details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this reservation.
+        required: true
+      tags:
+      - Circulation - Reservations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: Successful response.
+  /api/v1/reservations/{id}/cancel/:
+    post:
+      operationId: reservations_cancel_create
+      summary: Cancel a reservation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this reservation.
+        required: true
+      tags:
+      - Circulation - Reservations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: Successful response.
+  /api/v1/reservations/{id}/fulfill/:
+    post:
+      operationId: reservations_fulfill_create
+      summary: Fulfill a READY reservation by converting it into a Loan (Staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this reservation.
+        required: true
+      tags:
+      - Circulation - Reservations
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: Resource created successfully.
+components:
+  schemas:
+    APIKey:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        prefix:
+          type: string
+          readOnly: true
+        owner:
+          type: string
+          format: uuid
+          readOnly: true
+        owner_email:
+          type: string
+          format: email
+          readOnly: true
+        scopes:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - last_used_at
+      - name
+      - owner
+      - owner_email
+      - prefix
+    APIKeyCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Library Kiosk Scanner
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example:
+          - catalog:read
+          - loans:write
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - name
+      example:
+        name: Library Kiosk Scanner
+        scopes:
+        - catalog:read
+        - loans:write
+    APIKeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        scopes:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - name
+    AdjustCopiesRequest:
+      type: object
+      properties:
+        delta:
+          type: integer
+          description: Positive integer to add copies, negative to remove copies.
+          example: 2
+        reason:
+          type: string
+          maxLength: 255
+          example: New semester restock
+      required:
+      - delta
+      example:
+        delta: 2
+        reason: New semester restock
+    AdminUserWrite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        username:
+          type: string
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/UserRoleEnum'
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        phone_number:
+          type: string
+          maxLength: 25
+        is_active:
+          type: boolean
+        is_verified:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - id
+      - updated_at
+      - username
+    AdminUserWriteRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+          example: new.librarian@kisiiuniversity.ac.ke
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+          example: new_librarian
+        first_name:
+          type: string
+          maxLength: 150
+          example: Grace
+        last_name:
+          type: string
+          maxLength: 150
+          example: Moraa
+        role:
+          $ref: '#/components/schemas/UserRoleEnum'
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        phone_number:
+          type: string
+          maxLength: 25
+          example: 0712000999
+        is_active:
+          type: boolean
+        is_verified:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          example: Librarian@12345
+      required:
+      - email
+      - username
+      example:
+        email: new.librarian@kisiiuniversity.ac.ke
+        username: new_librarian
+        first_name: Grace
+        last_name: Moraa
+        role: librarian
+        phone_number: 0712000999
+        password: Librarian@12345
+    Author:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        first_name:
+          type: string
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        full_name:
+          type: string
+          readOnly: true
+        biography:
+          type: string
+        nationality:
+          type: string
+          maxLength: 100
+        birth_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+        death_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+        book_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - book_count
+      - created_at
+      - first_name
+      - full_name
+      - id
+      - last_name
+      - updated_at
+    AuthorRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Ian
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Goodfellow
+        biography:
+          type: string
+          example: Machine learning researcher and author of Deep Learning.
+        nationality:
+          type: string
+          maxLength: 100
+          example: American
+        birth_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+          example: 1985
+        death_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+      required:
+      - first_name
+      - last_name
+      example:
+        first_name: Ian
+        last_name: Goodfellow
+        biography: Machine learning researcher and author of Deep Learning.
+        nationality: American
+        birth_year: 1985
+    AuthorSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        first_name:
+          type: string
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        full_name:
+          type: string
+          readOnly: true
+      required:
+      - first_name
+      - full_name
+      - id
+      - last_name
+    AutoCategorizeRequestRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Introduction to Deep Learning and Neural Networks
+        description:
+          type: string
+          default: ''
+          example: Machine learning algorithms, Python frameworks, and AI engineering.
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example:
+          - machine-learning
+          - python
+        apply_to_book_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - title
+      example:
+        title: Introduction to Deep Learning and Neural Networks
+        description: Machine learning algorithms, Python frameworks, and AI engineering.
+        tags:
+        - machine-learning
+        - python
+    BookRead:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        isbn:
+          type: string
+          maxLength: 20
+        title:
+          type: string
+          maxLength: 255
+        subtitle:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        publisher:
+          type: string
+          maxLength: 200
+        publication_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+        edition:
+          type: string
+          maxLength: 50
+        language:
+          type: string
+          maxLength: 50
+        page_count:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+        cover_image_url:
+          type: string
+          format: uri
+          maxLength: 200
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategorySummary'
+          readOnly: true
+        authors:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorSummary'
+          readOnly: true
+        total_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+        available_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+        is_available:
+          type: boolean
+          readOnly: true
+        shelf_location:
+          type: string
+          maxLength: 64
+        status:
+          $ref: '#/components/schemas/BookStatusEnum'
+        tags:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - authors
+      - category
+      - created_at
+      - id
+      - is_available
+      - isbn
+      - title
+      - updated_at
+    BookStatusEnum:
+      enum:
+      - available
+      - checked_out
+      - reserved
+      - maintenance
+      - archived
+      type: string
+      description: |-
+        * `available` - Available
+        * `checked_out` - Checked Out
+        * `reserved` - Reserved
+        * `maintenance` - Maintenance
+        * `archived` - Archived
+    BookWrite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        isbn:
+          type: string
+          maxLength: 20
+        title:
+          type: string
+          maxLength: 255
+        subtitle:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        publisher:
+          type: string
+          maxLength: 200
+        publication_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+        edition:
+          type: string
+          maxLength: 50
+        language:
+          type: string
+          maxLength: 50
+        page_count:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+        cover_image_url:
+          type: string
+          format: uri
+          maxLength: 200
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        author_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        total_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+        available_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+        shelf_location:
+          type: string
+          maxLength: 64
+        status:
+          $ref: '#/components/schemas/BookStatusEnum'
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - isbn
+      - title
+    BookWriteRequest:
+      type: object
+      properties:
+        isbn:
+          type: string
+          minLength: 1
+          maxLength: 20
+          example: '9780262035613'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Deep Learning
+        subtitle:
+          type: string
+          maxLength: 255
+          example: Adaptive Computation and Machine Learning
+        description:
+          type: string
+          example: Comprehensive textbook on deep neural networks and representation
+            learning.
+        publisher:
+          type: string
+          maxLength: 200
+          example: MIT Press
+        publication_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+          example: 2016
+        edition:
+          type: string
+          maxLength: 50
+          example: 1st
+        language:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: English
+        page_count:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+          example: 800
+        cover_image_url:
+          type: string
+          format: uri
+          maxLength: 200
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        author_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        total_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          example: 3
+        available_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          example: 3
+        shelf_location:
+          type: string
+          maxLength: 64
+          example: CS-AI01
+        status:
+          $ref: '#/components/schemas/BookStatusEnum'
+        tags:
+          type: array
+          items:
+            type: string
+          example:
+          - ai
+          - deep-learning
+          - computer-science
+      required:
+      - isbn
+      - title
+      example:
+        isbn: '9780262035613'
+        title: Deep Learning
+        subtitle: Adaptive Computation and Machine Learning
+        description: Comprehensive textbook on deep neural networks and representation
+          learning.
+        publisher: MIT Press
+        publication_year: 2016
+        edition: 1st
+        language: English
+        page_count: 800
+        total_copies: 3
+        available_copies: 3
+        shelf_location: CS-AI01
+        status: available
+        tags:
+        - ai
+        - deep-learning
+        - computer-science
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 140
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+        dewey_code:
+          type: string
+          maxLength: 32
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        parent_name:
+          type: string
+          readOnly: true
+        book_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - book_count
+      - created_at
+      - id
+      - name
+      - parent_name
+      - updated_at
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Artificial Intelligence
+        slug:
+          type: string
+          maxLength: 140
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          example: Machine learning, neural networks, and NLP textbooks.
+        dewey_code:
+          type: string
+          maxLength: 32
+          example: '006.3'
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - name
+      example:
+        name: Artificial Intelligence
+        description: Machine learning, neural networks, and NLP textbooks.
+        dewey_code: '006.3'
+    CategorySummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 140
+          pattern: ^[-a-zA-Z0-9_]+$
+        dewey_code:
+          type: string
+          maxLength: 32
+      required:
+      - id
+      - name
+    ChangePasswordRequest:
+      type: object
+      properties:
+        old_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          example: Admin@12345
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          example: NewAdmin@12345
+      required:
+      - new_password
+      - old_password
+      example:
+        old_password: Admin@12345
+        new_password: NewAdmin@12345
+    ChannelEnum:
+      enum:
+      - email
+      - sms
+      - in_app
+      type: string
+      description: |-
+        * `email` - Email
+        * `sms` - SMS
+        * `in_app` - In-App
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/ChatMessageRoleEnum'
+          readOnly: true
+        content:
+          type: string
+          readOnly: true
+        intent:
+          type: string
+          readOnly: true
+        referenced_books:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content
+      - created_at
+      - id
+      - intent
+      - referenced_books
+      - role
+    ChatMessageRoleEnum:
+      enum:
+      - user
+      - assistant
+      - system
+      type: string
+      description: |-
+        * `user` - User
+        * `assistant` - Assistant
+        * `system` - System
+    ChatRequestRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Recommend me a book on distributed databases
+        session_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - message
+      example:
+        message: Recommend me a book on distributed databases
+    ChatSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_active
+      - messages
+      - title
+      - updated_at
+    ConditionEnum:
+      enum:
+      - good
+      - damaged
+      - lost
+      type: string
+      description: |-
+        * `good` - good
+        * `damaged` - damaged
+        * `lost` - lost
+    EnrollmentStatusEnum:
+      enum:
+      - active
+      - graduated
+      - suspended
+      - deferred
+      type: string
+      description: |-
+        * `active` - Active
+        * `graduated` - Graduated
+        * `suspended` - Suspended
+        * `deferred` - Deferred
+    Fine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        loan:
+          type: string
+          format: uuid
+          nullable: true
+        member:
+          type: string
+          format: uuid
+        member_code:
+          type: string
+          readOnly: true
+        member_name:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        paid_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        balance_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        currency:
+          type: string
+          maxLength: 10
+        reason:
+          $ref: '#/components/schemas/ReasonEnum'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/FineStatusEnum'
+          readOnly: true
+        assessed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        waived_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        waiver_reason:
+          type: string
+          readOnly: true
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - assessed_at
+      - balance_due
+      - created_at
+      - id
+      - member
+      - member_code
+      - member_name
+      - paid_amount
+      - paid_at
+      - status
+      - updated_at
+      - waived_by
+      - waiver_reason
+    FinePayRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          example: '100.00'
+        reference:
+          type: string
+          default: ''
+          maxLength: 120
+          example: CASH-REC-001
+        notes:
+          type: string
+          default: ''
+          maxLength: 500
+          example: Paid at library circulation desk
+      required:
+      - amount
+      example:
+        amount: '100.00'
+        reference: CASH-REC-001
+        notes: Paid at library circulation desk
+    FineRequest:
+      type: object
+      properties:
+        loan:
+          type: string
+          format: uuid
+          nullable: true
+        member:
+          type: string
+          format: uuid
+          example: 00000000-0000-0000-0000-000000000000
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          example: '100.00'
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: KES
+        reason:
+          $ref: '#/components/schemas/ReasonEnum'
+        notes:
+          type: string
+          example: 5 days overdue at KES 20/day
+      required:
+      - amount
+      - member
+      example:
+        member: 00000000-0000-0000-0000-000000000000
+        amount: '100.00'
+        currency: KES
+        reason: overdue
+        notes: 5 days overdue at KES 20/day
+    FineStatusEnum:
+      enum:
+      - unpaid
+      - partially_paid
+      - paid
+      - waived
+      type: string
+      description: |-
+        * `unpaid` - Unpaid
+        * `partially_paid` - Partially Paid
+        * `paid` - Paid
+        * `waived` - Waived
+    FineWaiveRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+          example: Medical excuse approved by chief librarian
+      example:
+        reason: Medical excuse approved by chief librarian
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+        version:
+          type: string
+        database:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+      required:
+      - database
+      - service
+      - status
+      - timestamp
+      - version
+    ISBNImportRequestRequest:
+      type: object
+      properties:
+        total_copies:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 1
+          example: 3
+        shelf_location:
+          type: string
+          default: ''
+          maxLength: 64
+          example: CS-B04
+      example:
+        total_copies: 3
+        shelf_location: CS-B04
+    ISBNLookupResponse:
+      type: object
+      properties:
+        isbn:
+          type: string
+        source:
+          type: string
+        from_cache:
+          type: boolean
+        title:
+          type: string
+        subtitle:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        publisher:
+          type: string
+        publication_year:
+          type: integer
+          nullable: true
+        page_count:
+          type: integer
+          nullable: true
+        language:
+          type: string
+        description:
+          type: string
+        cover_image_url:
+          type: string
+        subjects:
+          type: array
+          items:
+            type: string
+      required:
+      - authors
+      - cover_image_url
+      - description
+      - from_cache
+      - isbn
+      - language
+      - page_count
+      - publication_year
+      - publisher
+      - source
+      - subjects
+      - subtitle
+      - title
+    JobEnum:
+      enum:
+      - overdue
+      - reminders
+      - reservations
+      - notifications
+      - all
+      type: string
+      description: |-
+        * `overdue` - overdue
+        * `reminders` - reminders
+        * `reservations` - reservations
+        * `notifications` - notifications
+        * `all` - all
+    JobExecutionLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        job_name:
+          type: string
+          readOnly: true
+        trigger_source:
+          allOf:
+          - $ref: '#/components/schemas/TriggerSourceEnum'
+          readOnly: true
+        triggered_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/JobExecutionStatusEnum'
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        duration_ms:
+          type: number
+          format: double
+          readOnly: true
+        result_summary:
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+      required:
+      - duration_ms
+      - error_message
+      - finished_at
+      - id
+      - job_name
+      - result_summary
+      - started_at
+      - status
+      - trigger_source
+      - triggered_by
+    JobExecutionStatusEnum:
+      enum:
+      - running
+      - completed
+      - failed
+      type: string
+      description: |-
+        * `running` - Running
+        * `completed` - Completed
+        * `failed` - Failed
+    Loan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        book:
+          type: string
+          format: uuid
+          readOnly: true
+        book_title:
+          type: string
+          readOnly: true
+        book_isbn:
+          type: string
+          readOnly: true
+        member:
+          type: string
+          format: uuid
+          readOnly: true
+        member_code:
+          type: string
+          readOnly: true
+        member_name:
+          type: string
+          readOnly: true
+        issued_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        returned_to:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        borrowed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        due_date:
+          type: string
+          format: date-time
+          readOnly: true
+        returned_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        renewal_count:
+          type: integer
+          readOnly: true
+        max_renewals:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LoanStatusEnum'
+          readOnly: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        overdue_days:
+          type: integer
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - book
+      - book_isbn
+      - book_title
+      - borrowed_at
+      - created_at
+      - due_date
+      - id
+      - is_overdue
+      - issued_by
+      - max_renewals
+      - member
+      - member_code
+      - member_name
+      - notes
+      - overdue_days
+      - renewal_count
+      - returned_at
+      - returned_to
+      - status
+      - updated_at
+    LoanBorrowRequest:
+      type: object
+      properties:
+        book_id:
+          type: string
+          format: uuid
+          example: 00000000-0000-0000-0000-000000000000
+        member_id:
+          type: string
+          format: uuid
+          nullable: true
+          example: 00000000-0000-0000-0000-000000000000
+        loan_days:
+          type: integer
+          maximum: 180
+          minimum: 1
+          nullable: true
+          example: 14
+        notes:
+          type: string
+          default: ''
+          example: Standard semester loan
+      required:
+      - book_id
+      example:
+        book_id: 00000000-0000-0000-0000-000000000000
+        member_id: 00000000-0000-0000-0000-000000000000
+        loan_days: 14
+        notes: Standard semester loan
+    LoanRenewRequest:
+      type: object
+      properties:
+        extra_days:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          example: 7
+      example:
+        extra_days: 7
+    LoanReturnRequest:
+      type: object
+      properties:
+        condition:
+          allOf:
+          - $ref: '#/components/schemas/ConditionEnum'
+          default: good
+          example: good
+        damage_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          default: '0.00'
+          example: '0.00'
+        notes:
+          type: string
+          default: ''
+          example: Returned in good condition
+      example:
+        condition: good
+        damage_fee: '0.00'
+        notes: Returned in good condition
+    LoanStatusEnum:
+      enum:
+      - active
+      - returned
+      - overdue
+      - lost
+      type: string
+      description: |-
+        * `active` - Active
+        * `returned` - Returned
+        * `overdue` - Overdue
+        * `lost` - Lost
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          example: admin@kisiiuniversity.ac.ke
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          example: Admin@12345
+      required:
+      - password
+      example:
+        email: admin@kisiiuniversity.ac.ke
+        password: Admin@12345
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        access:
+          type: string
+        refresh:
+          type: string
+        token_type:
+          type: string
+          default: Bearer
+        expires_in:
+          type: integer
+      required:
+      - access
+      - expires_in
+      - refresh
+      - user
+    LogoutRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+          example: paste_your_refresh_token_here
+      required:
+      - refresh
+      example:
+        refresh: paste_your_refresh_token_here
+    Member:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        user_role:
+          type: string
+          readOnly: true
+        member_code:
+          type: string
+          readOnly: true
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        member_type:
+          $ref: '#/components/schemas/MemberTypeEnum'
+        faculty:
+          type: string
+          maxLength: 150
+        department:
+          type: string
+          maxLength: 150
+        phone_number:
+          type: string
+          maxLength: 25
+        address:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MemberStatusEnum'
+          readOnly: true
+        max_borrow_limit:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        loan_period_days:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        verified_with_registry:
+          type: boolean
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        membership_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_expired:
+          type: boolean
+          readOnly: true
+        suspension_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - full_name
+      - id
+      - is_expired
+      - member_code
+      - status
+      - suspension_reason
+      - updated_at
+      - user
+      - user_role
+      - verified_at
+      - verified_with_registry
+    MemberActivateRequest:
+      type: object
+      properties:
+        extend_days:
+          type: integer
+          maximum: 1825
+          minimum: 1
+          nullable: true
+          example: 365
+      example:
+        extend_days: 365
+    MemberCreateRequest:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          nullable: true
+        email:
+          type: string
+          format: email
+          minLength: 1
+          example: member.test@kisiiuniversity.ac.ke
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          example: Student@12345
+        first_name:
+          type: string
+          default: ''
+          maxLength: 150
+          example: Daniel
+        last_name:
+          type: string
+          default: ''
+          maxLength: 150
+          example: Munywoki
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+          example: IN13/00024/24
+        member_type:
+          allOf:
+          - $ref: '#/components/schemas/MemberTypeEnum'
+          default: student
+          example: student
+        faculty:
+          type: string
+          default: ''
+          maxLength: 150
+          example: School of Information Science and Technology
+        department:
+          type: string
+          default: ''
+          maxLength: 150
+          example: Computing Sciences
+        phone_number:
+          type: string
+          default: ''
+          maxLength: 25
+          example: 0712345679
+        address:
+          type: string
+          default: ''
+        max_borrow_limit:
+          type: integer
+          maximum: 50
+          minimum: 1
+        loan_period_days:
+          type: integer
+          maximum: 180
+          minimum: 1
+      example:
+        email: member.test@kisiiuniversity.ac.ke
+        password: Student@12345
+        first_name: Daniel
+        last_name: Munywoki
+        reg_no: IN13/00024/24
+        member_type: student
+        faculty: School of Information Science and Technology
+        department: Computing Sciences
+        phone_number: 0712345679
+    MemberRequest:
+      type: object
+      properties:
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        member_type:
+          $ref: '#/components/schemas/MemberTypeEnum'
+        faculty:
+          type: string
+          maxLength: 150
+          example: School of Information Science and Technology
+        department:
+          type: string
+          maxLength: 150
+          example: Computing Sciences
+        phone_number:
+          type: string
+          maxLength: 25
+          example: 0712345678
+        address:
+          type: string
+          example: Kisii University Main Campus
+        max_borrow_limit:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        loan_period_days:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        membership_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      example:
+        member_type: student
+        faculty: School of Information Science and Technology
+        department: Computing Sciences
+        phone_number: 0712345678
+        address: Kisii University Main Campus
+    MemberStatusEnum:
+      enum:
+      - active
+      - suspended
+      - expired
+      - graduated
+      type: string
+      description: |-
+        * `active` - Active
+        * `suspended` - Suspended
+        * `expired` - Expired
+        * `graduated` - Graduated
+    MemberSuspendRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+          example: Overdue unreturned reference book
+      example:
+        reason: Overdue unreturned reference book
+    MemberTypeEnum:
+      enum:
+      - student
+      - faculty
+      - staff
+      - public
+      type: string
+      description: |-
+        * `student` - Student
+        * `faculty` - Faculty
+        * `staff` - University Staff
+        * `public` - External / Public
+    MockStudentRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reg_no:
+          type: string
+          maxLength: 50
+        full_name:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone_number:
+          type: string
+          maxLength: 25
+        faculty:
+          type: string
+          maxLength: 150
+        department:
+          type: string
+          maxLength: 150
+        program:
+          type: string
+          maxLength: 150
+        year_of_study:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        enrollment_status:
+          $ref: '#/components/schemas/EnrollmentStatusEnum'
+        is_eligible:
+          type: boolean
+        metadata:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - full_name
+      - id
+      - reg_no
+      - updated_at
+    MockStudentRecordRequest:
+      type: object
+      properties:
+        reg_no:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: IN13/00888/24
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Sample Verified Student
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: sample.student@kisiiuniversity.ac.ke
+        phone_number:
+          type: string
+          maxLength: 25
+          example: '0712345000'
+        faculty:
+          type: string
+          maxLength: 150
+          example: School of Information Science and Technology
+        department:
+          type: string
+          maxLength: 150
+          example: Computing Sciences
+        program:
+          type: string
+          maxLength: 150
+          example: BSc. Computer Science
+        year_of_study:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          example: 3
+        enrollment_status:
+          $ref: '#/components/schemas/EnrollmentStatusEnum'
+        is_eligible:
+          type: boolean
+          example: true
+        metadata:
+          type: object
+      required:
+      - full_name
+      - reg_no
+      example:
+        reg_no: IN13/00888/24
+        full_name: Sample Verified Student
+        email: sample.student@kisiiuniversity.ac.ke
+        phone_number: '0712345000'
+        faculty: School of Information Science and Technology
+        department: Computing Sciences
+        program: BSc. Computer Science
+        year_of_study: 3
+        enrollment_status: active
+        is_eligible: true
+    MpesaCallbackWebhookRequest:
+      type: object
+      properties:
+        Body:
+          type: object
+          additionalProperties: {}
+          example:
+            stkCallback:
+              MerchantRequestID: MRQ-EXAMPLE123
+              CheckoutRequestID: ws_CO_EXAMPLE123
+              ResultCode: 0
+              ResultDesc: The service request is processed successfully.
+              CallbackMetadata:
+                Item:
+                - Name: Amount
+                  Value: 100.0
+                - Name: MpesaReceiptNumber
+                  Value: SLK90MPESA1
+                - Name: PhoneNumber
+                  Value: 254712345678
+      required:
+      - Body
+      example:
+        Body:
+          stkCallback:
+            MerchantRequestID: MRQ-EXAMPLE123
+            CheckoutRequestID: ws_CO_EXAMPLE123
+            ResultCode: 0
+            ResultDesc: The service request is processed successfully.
+            CallbackMetadata:
+              Item:
+              - Name: Amount
+                Value: 100.0
+              - Name: MpesaReceiptNumber
+                Value: SLK90MPESA1
+              - Name: PhoneNumber
+                Value: 254712345678
+    MpesaTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        fine:
+          type: string
+          format: uuid
+          readOnly: true
+        fine_status:
+          type: string
+          readOnly: true
+        fine_balance_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        member:
+          type: string
+          format: uuid
+          readOnly: true
+        member_code:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        account_reference:
+          type: string
+          readOnly: true
+        transaction_desc:
+          type: string
+          readOnly: true
+        merchant_request_id:
+          type: string
+          readOnly: true
+        checkout_request_id:
+          type: string
+          readOnly: true
+          nullable: true
+        mpesa_receipt_number:
+          type: string
+          readOnly: true
+        result_code:
+          type: integer
+          readOnly: true
+          nullable: true
+        result_desc:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MpesaTransactionStatusEnum'
+          readOnly: true
+        reconciled:
+          type: boolean
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - account_reference
+      - amount
+      - checkout_request_id
+      - completed_at
+      - created_at
+      - currency
+      - fine
+      - fine_balance_due
+      - fine_status
+      - id
+      - member
+      - member_code
+      - merchant_request_id
+      - mpesa_receipt_number
+      - phone_number
+      - reconciled
+      - result_code
+      - result_desc
+      - status
+      - transaction_desc
+      - updated_at
+    MpesaTransactionStatusEnum:
+      enum:
+      - initiated
+      - pending
+      - completed
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `initiated` - Initiated
+        * `pending` - Pending Callback
+        * `completed` - Completed
+        * `failed` - Failed
+        * `cancelled` - Cancelled
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        recipient_user:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        recipient_member:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          readOnly: true
+        notification_type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+        recipient_address:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/NotificationStatusEnum'
+          readOnly: true
+        provider:
+          type: string
+          readOnly: true
+        provider_response:
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        retry_count:
+          type: integer
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        metadata:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - channel
+      - created_at
+      - error_message
+      - id
+      - message
+      - metadata
+      - notification_type
+      - provider
+      - provider_response
+      - read_at
+      - recipient_address
+      - recipient_member
+      - recipient_user
+      - retry_count
+      - sent_at
+      - status
+      - subject
+      - updated_at
+    NotificationStatusEnum:
+      enum:
+      - pending
+      - sent
+      - failed
+      - read
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `sent` - Sent
+        * `failed` - Failed
+        * `read` - Read
+    NotificationTypeEnum:
+      enum:
+      - due_reminder
+      - overdue_alert
+      - pickup_notice
+      - payment_receipt
+      - welcome
+      - general
+      type: string
+      description: |-
+        * `due_reminder` - Due Date Reminder
+        * `overdue_alert` - Overdue Alert
+        * `pickup_notice` - Reservation Pickup Notice
+        * `payment_receipt` - Payment Receipt
+        * `welcome` - Welcome
+        * `general` - General
+    OAuth2Client:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        client_id:
+          type: string
+          readOnly: true
+        owner:
+          type: string
+          format: uuid
+          readOnly: true
+        allowed_grants:
+          type: array
+          items:
+            type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - client_id
+      - created_at
+      - id
+      - name
+      - owner
+    OAuth2ClientCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Library Frontend App
+        allowed_grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuth2GrantTypeEnum'
+          example:
+          - client_credentials
+          - password
+          - refresh_token
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example:
+          - read
+          - write
+      required:
+      - name
+      example:
+        name: Library Frontend App
+        allowed_grants:
+        - client_credentials
+        - password
+        - refresh_token
+        scopes:
+        - read
+        - write
+    OAuth2GrantTypeEnum:
+      enum:
+      - client_credentials
+      - password
+      - refresh_token
+      type: string
+      description: |-
+        * `client_credentials` - client_credentials
+        * `password` - password
+        * `refresh_token` - refresh_token
+    OAuth2TokenRequestRequest:
+      type: object
+      properties:
+        grant_type:
+          $ref: '#/components/schemas/OAuth2GrantTypeEnum'
+        username:
+          type: string
+          example: admin@kisiiuniversity.ac.ke
+        password:
+          type: string
+          writeOnly: true
+          example: Admin@12345
+        client_id:
+          type: string
+        client_secret:
+          type: string
+          writeOnly: true
+        refresh_token:
+          type: string
+        scope:
+          type: string
+      required:
+      - grant_type
+      example:
+        grant_type: password
+        username: admin@kisiiuniversity.ac.ke
+        password: Admin@12345
+    OAuth2TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          default: Bearer
+        expires_in:
+          type: integer
+        refresh_token:
+          type: string
+          nullable: true
+        scope:
+          type: string
+      required:
+      - access_token
+      - expires_in
+    PaginatedAPIKeyList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/APIKey'
+    PaginatedAuthorList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Author'
+    PaginatedBookReadList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookRead'
+    PaginatedCategoryList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    PaginatedChatSessionList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatSession'
+    PaginatedFineList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fine'
+    PaginatedJobExecutionLogList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobExecutionLog'
+    PaginatedLoanList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Loan'
+    PaginatedMemberList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+    PaginatedMockStudentRecordList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MockStudentRecord'
+    PaginatedMpesaTransactionList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MpesaTransaction'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+    PaginatedOAuth2ClientList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuth2Client'
+    PaginatedReservationList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PatchedAdminUserWriteRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/UserRoleEnum'
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        phone_number:
+          type: string
+          maxLength: 25
+        is_active:
+          type: boolean
+          example: true
+        is_verified:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+      example:
+        role: librarian
+        is_active: true
+    PatchedAuthorRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        biography:
+          type: string
+        nationality:
+          type: string
+          maxLength: 100
+          example: American
+        birth_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+        death_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+      example:
+        nationality: American
+    PatchedBookWriteRequest:
+      type: object
+      properties:
+        isbn:
+          type: string
+          minLength: 1
+          maxLength: 20
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        subtitle:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        publisher:
+          type: string
+          maxLength: 200
+        publication_year:
+          type: integer
+          maximum: 65535
+          minimum: 0
+          nullable: true
+        edition:
+          type: string
+          maxLength: 50
+        language:
+          type: string
+          minLength: 1
+          maxLength: 50
+        page_count:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+        cover_image_url:
+          type: string
+          format: uri
+          maxLength: 200
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        author_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        total_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+        available_copies:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+        shelf_location:
+          type: string
+          maxLength: 64
+          example: CS-AI02
+        status:
+          $ref: '#/components/schemas/BookStatusEnum'
+        tags:
+          type: array
+          items:
+            type: string
+          example:
+          - ai
+          - machine-learning
+      example:
+        shelf_location: CS-AI02
+        tags:
+        - ai
+        - machine-learning
+    PatchedCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 140
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          example: Updated subject classification description.
+        dewey_code:
+          type: string
+          maxLength: 32
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+      example:
+        description: Updated subject classification description.
+    PatchedMemberRequest:
+      type: object
+      properties:
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        member_type:
+          $ref: '#/components/schemas/MemberTypeEnum'
+        faculty:
+          type: string
+          maxLength: 150
+        department:
+          type: string
+          maxLength: 150
+        phone_number:
+          type: string
+          maxLength: 25
+          example: 0712345678
+        address:
+          type: string
+          example: Kisii University Main Campus
+        max_borrow_limit:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        loan_period_days:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        membership_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      example:
+        phone_number: 0712345678
+        address: Kisii University Main Campus
+    PatchedMockStudentRecordRequest:
+      type: object
+      properties:
+        reg_no:
+          type: string
+          minLength: 1
+          maxLength: 50
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone_number:
+          type: string
+          maxLength: 25
+        faculty:
+          type: string
+          maxLength: 150
+        department:
+          type: string
+          maxLength: 150
+        program:
+          type: string
+          maxLength: 150
+        year_of_study:
+          type: integer
+          maximum: 65535
+          minimum: 0
+        enrollment_status:
+          $ref: '#/components/schemas/EnrollmentStatusEnum'
+        is_eligible:
+          type: boolean
+          example: true
+        metadata:
+          type: object
+      example:
+        enrollment_status: active
+        is_eligible: true
+    PatchedUserRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+          example: System
+        last_name:
+          type: string
+          maxLength: 150
+          example: Administrator
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        phone_number:
+          type: string
+          maxLength: 25
+          example: 0712345678
+      example:
+        first_name: System
+        last_name: Administrator
+        phone_number: 0712345678
+    ReasonEnum:
+      enum:
+      - overdue
+      - damaged
+      - lost
+      - other
+      type: string
+      description: |-
+        * `overdue` - Overdue Return
+        * `damaged` - Damaged Book
+        * `lost` - Lost Book
+        * `other` - Other
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+          example: student.demo@kisiiuniversity.ac.ke
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+          example: student_demo
+        first_name:
+          type: string
+          maxLength: 150
+          example: Jane
+        last_name:
+          type: string
+          maxLength: 150
+          example: Wanjiku
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+          example: IN13/00555/24
+        phone_number:
+          type: string
+          maxLength: 25
+          example: 0712345678
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          example: Student@12345
+        password_confirm:
+          type: string
+          writeOnly: true
+          minLength: 1
+          example: Student@12345
+      required:
+      - email
+      - password
+      example:
+        email: student.demo@kisiiuniversity.ac.ke
+        username: student_demo
+        first_name: Jane
+        last_name: Wanjiku
+        reg_no: IN13/00555/24
+        phone_number: 0712345678
+        password: Student@12345
+        password_confirm: Student@12345
+    RegisterResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        tokens:
+          $ref: '#/components/schemas/TokenPair'
+      required:
+      - tokens
+      - user
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        book:
+          type: string
+          format: uuid
+          readOnly: true
+        book_title:
+          type: string
+          readOnly: true
+        book_isbn:
+          type: string
+          readOnly: true
+        member:
+          type: string
+          format: uuid
+          readOnly: true
+        member_code:
+          type: string
+          readOnly: true
+        member_name:
+          type: string
+          readOnly: true
+        queue_position:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        reserved_at:
+          type: string
+          format: date-time
+          readOnly: true
+        notified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - book
+      - book_isbn
+      - book_title
+      - created_at
+      - expires_at
+      - id
+      - member
+      - member_code
+      - member_name
+      - notes
+      - notified_at
+      - queue_position
+      - reserved_at
+      - status
+      - updated_at
+    ReservationCreateRequest:
+      type: object
+      properties:
+        book_id:
+          type: string
+          format: uuid
+          example: 00000000-0000-0000-0000-000000000000
+        member_id:
+          type: string
+          format: uuid
+          nullable: true
+          example: 00000000-0000-0000-0000-000000000000
+        notes:
+          type: string
+          default: ''
+          example: Hold for exam prep
+      required:
+      - book_id
+      example:
+        book_id: 00000000-0000-0000-0000-000000000000
+        member_id: 00000000-0000-0000-0000-000000000000
+        notes: Hold for exam prep
+    ReservationStatusEnum:
+      enum:
+      - pending
+      - ready
+      - fulfilled
+      - cancelled
+      - expired
+      type: string
+      description: |-
+        * `pending` - Pending in Queue
+        * `ready` - Ready for Pickup
+        * `fulfilled` - Fulfilled
+        * `cancelled` - Cancelled
+        * `expired` - Expired
+    STKPushInitiateRequest:
+      type: object
+      properties:
+        fine_id:
+          type: string
+          format: uuid
+          example: 00000000-0000-0000-0000-000000000000
+        phone_number:
+          type: string
+          minLength: 1
+          maxLength: 25
+          example: 0712345678
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          example: '100.00'
+      required:
+      - fine_id
+      - phone_number
+      example:
+        fine_id: 00000000-0000-0000-0000-000000000000
+        phone_number: 0712345678
+        amount: '100.00'
+    SendNotificationRequest:
+      type: object
+      properties:
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          default: email
+          example: email
+        notification_type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          default: general
+          example: due_reminder
+        recipient_user_id:
+          type: string
+          format: uuid
+          nullable: true
+        recipient_member_id:
+          type: string
+          format: uuid
+          nullable: true
+        recipient_address:
+          type: string
+          maxLength: 255
+          example: brian.atambo@kisiiuniversity.ac.ke
+        subject:
+          type: string
+          default: ''
+          maxLength: 255
+          example: Library Book Due Reminder
+        message:
+          type: string
+          minLength: 1
+          example: Your borrowed book is due in 2 days. Please return or renew on
+            time.
+        metadata:
+          type: object
+      required:
+      - message
+      example:
+        channel: email
+        notification_type: due_reminder
+        recipient_address: brian.atambo@kisiiuniversity.ac.ke
+        subject: Library Book Due Reminder
+        message: Your borrowed book is due in 2 days. Please return or renew on time.
+    SmartSearchRequestRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: available books on python web api published since 2020
+        limit:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 10
+          example: 5
+      required:
+      - query
+      example:
+        query: available books on python web api published since 2020
+        limit: 5
+    StudentVerificationResponse:
+      type: object
+      properties:
+        reg_no:
+          type: string
+        found:
+          type: boolean
+        verified:
+          type: boolean
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone_number:
+          type: string
+        faculty:
+          type: string
+        department:
+          type: string
+        program:
+          type: string
+        year_of_study:
+          type: integer
+        enrollment_status:
+          type: string
+        source:
+          type: string
+        verified_at:
+          type: string
+          format: date-time
+      required:
+      - department
+      - email
+      - enrollment_status
+      - faculty
+      - found
+      - full_name
+      - phone_number
+      - program
+      - reg_no
+      - source
+      - verified
+      - verified_at
+      - year_of_study
+    TokenPair:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        token_type:
+          type: string
+          default: Bearer
+        expires_in:
+          type: integer
+      required:
+      - access
+      - expires_in
+      - refresh
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+          example: paste_your_refresh_token_here
+      required:
+      - refresh
+      example:
+        refresh: paste_your_refresh_token_here
+    TriggerJobRequest:
+      type: object
+      properties:
+        job:
+          $ref: '#/components/schemas/JobEnum'
+      required:
+      - job
+      example:
+        job: all
+    TriggerSourceEnum:
+      enum:
+      - celery_beat
+      - cron
+      - manual_api
+      - cli
+      type: string
+      description: |-
+        * `celery_beat` - Celery Beat
+        * `cron` - System Cron
+        * `manual_api` - Manual API
+        * `cli` - Management Command
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        username:
+          type: string
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        full_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/UserRoleEnum'
+          readOnly: true
+        reg_no:
+          type: string
+          nullable: true
+          maxLength: 50
+        phone_number:
+          type: string
+          maxLength: 25
+        is_active:
+          type: boolean
+          readOnly: true
+        is_verified:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - full_name
+      - id
+      - is_active
+      - is_verified
+      - role
+      - updated_at
+      - username
+    UserRoleEnum:
+      enum:
+      - admin
+      - librarian
+      - member
+      - service
+      type: string
+      description: |-
+        * `admin` - Administrator
+        * `librarian` - Librarian
+        * `member` - Library Member
+        * `service` - Service Account
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Scoped API Key passed in the X-API-Key header.
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token obtained from POST /api/v1/auth/login/
+servers:
+- url: http://127.0.0.1:8000
+  description: Local Django Development Server
+tags:
+- name: Gateway & Observability
+  description: Health checks, API root discovery, operational metrics, and background
+    job controls
+- name: Authentication
+  description: User registration, JWT login/refresh/logout, OAuth 2.0 token endpoint,
+    and profile
+- name: API Keys
+  description: Scoped API key generation and revocation (X-API-Key header)
+- name: OAuth2 Clients
+  description: OAuth 2.0 client credentials provisioning (Admin)
+- name: RBAC Users
+  description: Role-based user account management (Admin)
+- name: Catalog - Categories
+  description: Book subject categories and Dewey classification
+- name: Catalog - Authors
+  description: Author directory management
+- name: Catalog - Books
+  description: Catalog CRUD, filtering, availability, and atomic copy inventory
+- name: Members
+  description: Library member registration, suspension/activation, and borrowing eligibility
+- name: Circulation - Loans
+  description: Borrow, return, renew, and overdue loan tracking
+- name: Circulation - Reservations
+  description: Book holds and FIFO waitlist queue management
+- name: Circulation - Fines
+  description: Overdue/damage fines assessment, manual payment, waiver, and summary
+- name: Payments - M-Pesa
+  description: Safaricom Daraja STK Push initiation, callback webhook, and transaction
+    queries
+- name: External Integrations
+  description: Student registry verification and external ISBN metadata lookup/import
+- name: AI Features
+  description: Recommendations, natural-language smart search, demand forecasting,
+    auto-categorization, and chatbot
+- name: Notifications
+  description: Email/SMS/In-App notification dispatch, delivery logs, read state,
+    and retries
+security:
+- jwtAuth: []

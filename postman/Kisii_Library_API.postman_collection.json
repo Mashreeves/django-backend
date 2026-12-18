@@ -1,0 +1,1011 @@
+{
+  "info": {
+    "name": "Kisii University Library API - Full Postman Test Suite",
+    "description": "Repeatable end-to-end Postman Test Suite covering all 9 Django backend functional architectures (Gateway, Auth/JWT/OAuth2/API Key, Catalog + Add Book, Members, Loans/Reservations/Fines, M-Pesa STK Push & Webhook, External Student & ISBN, AI Features, Notifications, and Background Jobs). Click 'Run collection' in Postman to execute all tests automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{bearerToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('run_id')) {",
+          "  const ts = String(Date.now());",
+          "  pm.collectionVariables.set('run_id', ts);",
+          "  pm.collectionVariables.set('test_isbn', '978' + ts.slice(-10));",
+          "  pm.collectionVariables.set('test_reg_no', 'IN13/' + ts.slice(-5) + '/24');",
+          "}",
+          "const reqUrl = pm.request.url.toString();",
+          "const isAuthPublic = reqUrl.includes('/auth/login/') || reqUrl.includes('/auth/register/') || reqUrl.includes('/auth/oauth/token/') || reqUrl.includes('/health/');",
+          "const currentToken = pm.collectionVariables.get('bearerToken') || pm.environment.get('bearerToken');",
+          "if (!isAuthPublic && !currentToken) {",
+          "  const baseUrl = pm.collectionVariables.get('baseUrl') || 'http://127.0.0.1:8000';",
+          "  pm.sendRequest({",
+          "    url: baseUrl + '/api/v1/auth/login/',",
+          "    method: 'POST',",
+          "    header: { 'Content-Type': 'application/json' },",
+          "    body: { mode: 'raw', raw: JSON.stringify({ email: 'admin@kisiiuniversity.ac.ke', password: 'Admin@12345' }) }",
+          "  }, function (err, res) {",
+          "    if (!err && res.code === 200) {",
+          "      const d = res.json();",
+          "      if (d.access) {",
+          "        pm.collectionVariables.set('bearerToken', d.access);",
+          "        pm.environment.set('bearerToken', d.access);",
+          "      }",
+          "    }",
+          "  });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response time is acceptable (< 10s)', function () {",
+          "  pm.expect(pm.response.responseTime).to.be.below(10000);",
+          "});",
+          "pm.test('X-Request-ID header is present', function () {",
+          "  pm.response.to.have.header('X-Request-ID');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "bearerToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "apiKey", "value": "" },
+    { "key": "run_id", "value": "" },
+    { "key": "test_isbn", "value": "" },
+    { "key": "test_reg_no", "value": "" },
+    { "key": "category_id", "value": "" },
+    { "key": "author_id", "value": "" },
+    { "key": "book_id", "value": "" },
+    { "key": "member_id", "value": "" },
+    { "key": "loan_id", "value": "" },
+    { "key": "reservation_id", "value": "" },
+    { "key": "fine_id", "value": "" },
+    { "key": "checkout_request_id", "value": "" },
+    { "key": "merchant_request_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Gateway & Health",
+      "item": [
+        {
+          "name": "1.1 Health Check",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = String(Date.now());",
+                  "pm.collectionVariables.set('run_id', ts);",
+                  "pm.collectionVariables.set('test_isbn', '978' + ts.slice(-10));",
+                  "pm.collectionVariables.set('test_reg_no', 'IN13/' + ts.slice(-5) + '/24');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Service and MySQL DB are healthy', () => {",
+                  "  pm.expect(data.status).to.eql('healthy');",
+                  "  pm.expect(data.database).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/health/"
+          }
+        },
+        {
+          "name": "1.2 API v1 Root Discovery",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Lists docs and endpoints', () => {",
+                  "  pm.expect(data).to.have.property('docs');",
+                  "  pm.expect(data).to.have.property('endpoints');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication & RBAC",
+      "item": [
+        {
+          "name": "2.1 Register Unique Student Account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Returns new user with member role and JWT tokens', () => {",
+                  "  pm.expect(data.user.role).to.eql('member');",
+                  "  pm.expect(data.tokens.access).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"postman_{{run_id}}@kisiiuniversity.ac.ke\",\n  \"username\": \"postman_{{run_id}}\",\n  \"first_name\": \"Postman\",\n  \"last_name\": \"Student\",\n  \"reg_no\": \"{{test_reg_no}}\",\n  \"phone_number\": \"0712345678\",\n  \"password\": \"Student@12345\",\n  \"password_confirm\": \"Student@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register/"
+          }
+        },
+        {
+          "name": "2.2 Login as Admin (Auto-Saves JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Returns JWT access & refresh tokens', () => {",
+                  "  pm.expect(data.access).to.be.a('string');",
+                  "  pm.expect(data.refresh).to.be.a('string');",
+                  "  pm.expect(data.user.role).to.eql('admin');",
+                  "});",
+                  "pm.collectionVariables.set('bearerToken', data.access);",
+                  "pm.collectionVariables.set('refreshToken', data.refresh);",
+                  "pm.environment.set('bearerToken', data.access);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@kisiiuniversity.ac.ke\",\n  \"password\": \"Admin@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login/"
+          }
+        },
+        {
+          "name": "2.3 Get Authenticated Profile (/auth/me/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Matches logged-in admin', () => {",
+                  "  pm.expect(pm.response.json().email).to.eql('admin@kisiiuniversity.ac.ke');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/me/"
+          }
+        },
+        {
+          "name": "2.4 OAuth 2.0 Password Grant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Returns RFC 6749 access_token', () => {",
+                  "  pm.expect(data.token_type).to.eql('Bearer');",
+                  "  pm.expect(data.access_token).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"password\",\n  \"username\": \"admin@kisiiuniversity.ac.ke\",\n  \"password\": \"Admin@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/oauth/token/"
+          }
+        },
+        {
+          "name": "2.5 Generate Scoped API Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Returns raw api_key once', () => {",
+                  "  pm.expect(data.api_key).to.include('klib_');",
+                  "});",
+                  "pm.collectionVariables.set('apiKey', data.api_key);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Key {{run_id}}\",\n  \"scopes\": [\"*\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/api-keys/"
+          }
+        },
+        {
+          "name": "2.6 Authenticate Using X-API-Key Header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK with X-API-Key', () => pm.response.to.have.status(200));",
+                  "pm.test('Authenticated as API key owner', () => {",
+                  "  pm.expect(pm.response.json().email).to.eql('admin@kisiiuniversity.ac.ke');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "X-API-Key", "value": "{{apiKey}}" }],
+            "url": "{{baseUrl}}/api/v1/auth/me/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Catalog (Categories, Authors & Add Book)",
+      "item": [
+        {
+          "name": "3.1 Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('category_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AI Systems {{run_id}}\",\n  \"description\": \"Test category created from Postman Runner\",\n  \"dewey_code\": \"006.3\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/categories/"
+          }
+        },
+        {
+          "name": "3.2 Create Author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('author_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ian\",\n  \"last_name\": \"Goodfellow\",\n  \"nationality\": \"American\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/authors/"
+          }
+        },
+        {
+          "name": "3.3 Add New Book (POST /books/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Book saved with expected copies', () => {",
+                  "  pm.expect(data.total_copies).to.eql(3);",
+                  "  pm.expect(data.available_copies).to.eql(3);",
+                  "});",
+                  "pm.collectionVariables.set('book_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{test_isbn}}\",\n  \"title\": \"Deep Learning for Library Systems\",\n  \"subtitle\": \"Postman Test Edition\",\n  \"description\": \"Practical neural networks, python APIs, and distributed search.\",\n  \"publisher\": \"Kisii University Press\",\n  \"publication_year\": 2025,\n  \"language\": \"English\",\n  \"page_count\": 420,\n  \"category_id\": \"{{category_id}}\",\n  \"author_ids\": [\"{{author_id}}\"],\n  \"total_copies\": 3,\n  \"available_copies\": 3,\n  \"shelf_location\": \"CS-PM01\",\n  \"tags\": [\"ai\", \"python\", \"postman\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/books/"
+          }
+        },
+        {
+          "name": "3.4 Check Book Availability",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Book is available', () => pm.expect(pm.response.json().is_available).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/books/{{book_id}}/availability/"
+          }
+        },
+        {
+          "name": "3.5 Adjust Copies Atomically (+1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Copies increased to 4', () => pm.expect(pm.response.json().total_copies).to.eql(4));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"delta\": 1,\n  \"reason\": \"Restock\"\n}" },
+            "url": "{{baseUrl}}/api/v1/books/{{book_id}}/adjust-copies/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Members & Circulation",
+      "item": [
+        {
+          "name": "4.1 Get My Member Profile (/members/me/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Active member profile returned', () => pm.expect(data.status).to.eql('active'));",
+                  "pm.collectionVariables.set('member_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/members/me/"
+          }
+        },
+        {
+          "name": "4.2 Check Member Borrowing Eligibility",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Member is eligible to borrow', () => pm.expect(pm.response.json().eligible).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/members/{{member_id}}/eligibility/"
+          }
+        },
+        {
+          "name": "4.3 Borrow Book (Creates Loan)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Loan status is active', () => pm.expect(data.status).to.eql('active'));",
+                  "pm.collectionVariables.set('loan_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_id\": \"{{book_id}}\",\n  \"member_id\": \"{{member_id}}\",\n  \"loan_days\": 14,\n  \"notes\": \"Postman circulation test\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/loans/"
+          }
+        },
+        {
+          "name": "4.4 Renew Active Loan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Renewal count incremented to 1', () => pm.expect(pm.response.json().renewal_count).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"extra_days\": 7\n}" },
+            "url": "{{baseUrl}}/api/v1/loans/{{loan_id}}/renew/"
+          }
+        },
+        {
+          "name": "4.5 Return Borrowed Book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Loan marked returned', () => pm.expect(pm.response.json().loan.status).to.eql('returned'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"condition\": \"good\"\n}" },
+            "url": "{{baseUrl}}/api/v1/loans/{{loan_id}}/return/"
+          }
+        },
+        {
+          "name": "4.6 Create & Hold Reservation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Reservation is ready for pickup', () => pm.expect(data.status).to.eql('ready'));",
+                  "pm.collectionVariables.set('reservation_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_id\": \"{{book_id}}\",\n  \"member_id\": \"{{member_id}}\",\n  \"notes\": \"Postman reservation test\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/reservations/"
+          }
+        },
+        {
+          "name": "4.7 Cancel Reservation (Releases Copy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Reservation cancelled', () => pm.expect(pm.response.json().status).to.eql('cancelled'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/reservations/{{reservation_id}}/cancel/"
+          }
+        },
+        {
+          "name": "4.8 Assess Overdue Fine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Fine is unpaid with balance 100.00', () => {",
+                  "  pm.expect(data.status).to.eql('unpaid');",
+                  "  pm.expect(data.balance_due).to.eql('100.00');",
+                  "});",
+                  "pm.collectionVariables.set('fine_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"member\": \"{{member_id}}\",\n  \"amount\": \"100.00\",\n  \"currency\": \"KES\",\n  \"reason\": \"overdue\",\n  \"notes\": \"Postman fine for M-Pesa test\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/fines/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. M-Pesa Payments Integration",
+      "item": [
+        {
+          "name": "5.1 Initiate M-Pesa STK Push",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Phone normalized to 2547... and status pending', () => {",
+                  "  pm.expect(data.phone_number).to.eql('254712345678');",
+                  "  pm.expect(data.status).to.eql('pending');",
+                  "});",
+                  "pm.collectionVariables.set('checkout_request_id', data.checkout_request_id);",
+                  "pm.collectionVariables.set('merchant_request_id', data.merchant_request_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fine_id\": \"{{fine_id}}\",\n  \"phone_number\": \"0712345678\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/payments/mpesa/stk-push/"
+          }
+        },
+        {
+          "name": "5.2 Daraja Callback Webhook (Reconciles Fine)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Payment completed and reconciled with fine', () => {",
+                  "  pm.expect(data.status).to.eql('completed');",
+                  "  pm.expect(data.reconciled).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Body\": {\n    \"stkCallback\": {\n      \"MerchantRequestID\": \"{{merchant_request_id}}\",\n      \"CheckoutRequestID\": \"{{checkout_request_id}}\",\n      \"ResultCode\": 0,\n      \"ResultDesc\": \"The service request is processed successfully.\",\n      \"CallbackMetadata\": {\n        \"Item\": [\n          { \"Name\": \"Amount\", \"Value\": 100.0 },\n          { \"Name\": \"MpesaReceiptNumber\", \"Value\": \"PM{{run_id}}\" },\n          { \"Name\": \"PhoneNumber\", \"Value\": 254712345678 }\n        ]\n      }\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/payments/mpesa/callback/"
+          }
+        },
+        {
+          "name": "5.3 Verify Fine Marked PAID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Fine status is paid and balance is 0.00', () => {",
+                  "  pm.expect(data.status).to.eql('paid');",
+                  "  pm.expect(data.balance_due).to.eql('0.00');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/fines/{{fine_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. External & Mocked Integrations",
+      "item": [
+        {
+          "name": "6.1 Verify Student Registry (IN13/00226/24)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Student verified in registry', () => {",
+                  "  pm.expect(data.verified).to.eql(true);",
+                  "  pm.expect(data.reg_no).to.eql('IN13/00226/24');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/external/students/IN13/00226/24/verify/?sync_member=true"
+          }
+        },
+        {
+          "name": "6.2 Lookup Book Metadata by ISBN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns book metadata for ISBN', () => {",
+                  "  pm.expect(pm.response.json().isbn).to.eql('9780132350884');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/external/isbn/9780132350884/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. AI Features",
+      "item": [
+        {
+          "name": "7.1 Natural Language Smart Search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Parsed constraints and returned results', () => {",
+                  "  pm.expect(data.parsed_intent.available_only).to.eql(true);",
+                  "  pm.expect(data.results.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"available books on python web api published since 2020\",\n  \"limit\": 5\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/ai/search/"
+          }
+        },
+        {
+          "name": "7.2 Personalized Recommendations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns recommendations array', () => pm.expect(pm.response.json().recommendations).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ai/recommendations/?limit=5"
+          }
+        },
+        {
+          "name": "7.3 Demand Forecast (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns demand forecasts', () => pm.expect(pm.response.json().forecasts).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ai/demand-forecast/?horizon_days=30"
+          }
+        },
+        {
+          "name": "7.4 Auto-Categorize Book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Suggests category with confidence', () => {",
+                  "  pm.expect(pm.response.json().confidence).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Introduction to Deep Learning and Neural Networks\",\n  \"description\": \"Machine learning algorithms, Python frameworks, and AI engineering.\",\n  \"tags\": [\"machine-learning\", \"python\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/ai/categorize/"
+          }
+        },
+        {
+          "name": "7.5 Library Chatbot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Chatbot answered library policy intent', () => {",
+                  "  pm.expect(data.intent).to.eql('library_rules');",
+                  "  pm.expect(data.reply).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What are the library borrowing rules and fine rates?\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/ai/chat/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Notifications & 9. Background Jobs / Ops",
+      "item": [
+        {
+          "name": "8.1 Send Email Notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Email status is sent', () => pm.expect(pm.response.json().status).to.eql('sent'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel\": \"email\",\n  \"notification_type\": \"due_reminder\",\n  \"recipient_address\": \"brian.atambo@kisiiuniversity.ac.ke\",\n  \"subject\": \"Library Book Due Reminder\",\n  \"message\": \"Your borrowed book is due in 2 days.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/notifications/send/"
+          }
+        },
+        {
+          "name": "8.2 Send SMS Notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('SMS status is sent', () => pm.expect(pm.response.json().status).to.eql('sent'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel\": \"sms\",\n  \"notification_type\": \"pickup_notice\",\n  \"recipient_address\": \"254712345678\",\n  \"message\": \"Your reserved book is ready for pickup.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/notifications/send/"
+          }
+        },
+        {
+          "name": "9.1 System Operational Metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Returns metrics across domains', () => {",
+                  "  pm.expect(data).to.have.property('catalog');",
+                  "  pm.expect(data).to.have.property('circulation');",
+                  "  pm.expect(data).to.have.property('payments');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/metrics/"
+          }
+        },
+        {
+          "name": "9.2 Trigger All Scheduled Background Jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Triggered all 4 background jobs', () => {",
+                  "  pm.expect(pm.response.json().triggered.length).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"job\": \"all\"\n}" },
+            "url": "{{baseUrl}}/api/v1/ops/jobs/trigger/"
+          }
+        },
+        {
+          "name": "9.3 List Job Execution Logs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Logs recorded in MySQL', () => pm.expect(pm.response.json().count).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/jobs/logs/"
+          }
+        }
+      ]
+    }
+  ]
+}
